@@ -1,7 +1,7 @@
 ---
 name: documentation-video-walkthrough
 description: Use when creating product documentation and narrated explainer videos from UI screenshots. Builds separate DOCX and video artifacts with safe UI capture, feature-focused video highlights, clean documentation crops, artifact-specific writing, and mandatory visual QA before delivery.
-version: 1.0.0
+version: 1.0.1
 author: rs-radic
 license: MIT
 tags: [documentation, video, docx, manim, screenshots, visual-qa, training]
@@ -408,7 +408,7 @@ Completion criteria:
 
 10. **Overcompressed unreadable video.** If making a small delivery copy, extract frames from that copy and verify text readability.
 
-11. **Blank tail frames.** Holding the last frame after a fade-out can create a blank ending. Hold a visible recap frame instead.
+11. **Blank tail frames.** Holding the last frame after a fade-out can create a blank ending. Hold a visible recap frame instead. For exact final-frame QA, do not rely solely on `ffmpeg -sseof -0.05`: AAC/container padding can put that seek after the final video frame, returning success without an image. Read the video stream’s `nb_frames` via `ffprobe` and substitute the zero-based last frame index (`nb_frames - 1`). In Bash, decode with `-vf "select=eq(n\\,LAST_INDEX)" -frames:v 1`. When passing the filter directly as an argument, use one backslash before the comma. If the frame count is unavailable, a safe earlier video-relative timestamp is a near-tail check, not proof of the exact final frame. Confirm the extracted image exists. Report audio/container padding separately from video duration.
 
 12. **Overclaiming validation.** Structural checks are not visual checks. Report both separately.
 

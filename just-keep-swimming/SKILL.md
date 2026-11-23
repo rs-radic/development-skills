@@ -1,7 +1,7 @@
 ---
 name: just-keep-swimming
 description: Keep a project moving autonomously and durably when the user says "Just Keep Swimming" or asks for continuous progress toward a goal. Use for owner-loop project execution across turns, compactions, restarts, and idle periods with durable goal/state files, recurring cron driver ticks, bounded subagents, verification, blockers, and periodic progress reports.
-version: 1.1.0
+version: 1.1.1
 author: rs-radic
 license: MIT
 platforms: [linux, macos, windows]
@@ -127,7 +127,7 @@ Use evidence-based liveness:
 
 ## Driver cron
 
-Create one recurring goal-driver cron, usually every 15 minutes.
+Create one recurring goal-driver cron, usually every 5–15 minutes. Choose the cadence from observed gate duration: use about 5 minutes when bounded children/checks typically finish within a few minutes, 10 minutes for medium-duration gates, and 15 minutes for slower work. The schedule is the maximum post-completion detection delay, not evidence that a worker is active; concrete liveness rules still prevent duplicate work.
 
 Cron agent turns have a hard three-minute interrupt budget. Keep each tick well inside that limit; do not assume a larger configured script timeout also extends the LLM/agent turn. For quiet delivered LLM jobs, a healthy/no-action tick must respond with exactly `[SILENT]`; never request an empty response, because empty Codex completions can be retried and reported as incomplete. `[SILENT]` suppresses successful delivery while preserving local audit output. Failed runs still deliver.
 
@@ -243,9 +243,9 @@ If verification fails, record the exact failure and either fix it directly or st
 
 ## Blocker handling
 
-Use `blocked` only when progress genuinely requires unavailable credentials, access approval, a human decision, or an external dashboard/account capability.
+**Hold the unsafe action, not the whole delivery.** When a worker returns a safety hold, keep that gate closed and reconcile the result on its existing task. Before ending the turn, either run the smallest authorized diagnostic or test, or assign it to a named owner and record the verified launch handle and the evidence needed to resume. A blocked task, a saved report and a proposed fix are not active work. Do not restart a paused job or add a model polling loop to stand in for an owner.
 
-If the agent can research, implement, test, or derive a fixture safely, it is an execution gap, not a blocker.
+If no safe in-scope step remains, tell the user promptly what stopped, what still works, and the smallest decision or access grant needed. A final-only reporting preference suppresses routine updates, not a request only the user can resolve. When asked whether work is active, lead with verified worker activity or say plainly that it is idle; give scheduler state separately.
 
 ## Delivery rules
 

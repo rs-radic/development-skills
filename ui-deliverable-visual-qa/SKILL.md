@@ -1,7 +1,7 @@
 ---
 name: ui-deliverable-visual-qa
 description: Use when building, editing, or reviewing any UI deliverable. Requires baseline screenshots for existing UI before edits, explicit visible outcome claims, rendered browser/screenshot comparison, responsive viewport checks, and rejection of overflow, clipping, misaligned controls, broken layouts, or disrupted UX flow.
-version: 1.0.0
+version: 1.1.0
 author: rs-radic
 license: MIT
 platforms: [linux, macos, windows]
@@ -15,7 +15,7 @@ related_skills: [dogfood, requesting-code-review, systematic-debugging, test-dri
 
 Use this skill whenever a task creates, edits, fixes, or reviews a rendered user interface deliverable. It prevents the common agent failure mode of changing code, seeing that the page loads, and declaring success even though the rendered page is visibly broken, incomplete, or not visually verified.
 
-The browser screenshot is the source of truth. Static code review, passing builds, and DOM inspection are not enough for UI work. For existing UI revisions, capture baseline screenshots before changing the UI, then compare final screenshots against that baseline after the change.
+Inspect screenshots from the actual rendered host. Static code review, passing builds, DOM inspection and isolated fixtures are not enough to prove host scroll, focus or geometry. Bind screenshots to the exact candidate, viewport and UI state; if pixels contradict the recorded geometry, resolve that evidence mismatch before accepting either result. For existing UI revisions, capture baseline screenshots before changing the UI, then compare final screenshots against that baseline after the change.
 
 This skill borrows the strongest patterns from responsive design checklists, browser verification workflows, visual QA protocols, visible-claim testing, accessibility contrast standards, and dialog/action placement guidance:
 
@@ -66,6 +66,8 @@ Minimum baseline set:
 
 If the user attached an original screenshot, treat it as a baseline artifact, but still capture a live baseline when possible. If the code is already modified before this skill loads, reconstruct the baseline from git, a previous deployment, a saved screenshot, or user-provided screenshot. If that is not possible, mark the comparison as limited.
 
+For paired captures, record state, CSS width and height, and input mode. Verify actual viewport dimensions, device pixel ratio and scale before capture; names and browser configuration do not prove the observed viewport. Match scroll, focus, hover, and selection after fonts and required transitions settle. If the real baseline would cross an unapproved effect boundary, qualify any authorized contained original-component capture as component-only, not live or full-site parity.
+
 ### 2. Identify the visual contract
 
 Before editing, write down the expected change and what must remain stable.
@@ -78,15 +80,27 @@ For each affected screen, answer:
 - Which states matter: empty, populated, loading, error, disabled, long text, narrow viewport, expanded/collapsed?
 - Which viewport dimensions are required by the user or implied by the product?
 
+Bind each interaction claim to a real action, required viewport, reveal state and input mode, including its expected result and return state. A desktop pointer test plus a mobile screenshot does not prove mobile interaction. When touch is required, use native touch input in a touch-capable context and record the resulting control or navigation state; capability flags and synthetic DOM events alone are not proof.
+
+For layout feedback, identify the actual neighboring DOM elements and measure their border-box gap before deciding which rule owns it. For alignment, name the intended edge (outer panel, inner content or page) and compare both rendered edges; reuse existing container width and gutter rules rather than adding a one-viewport offset. For typography, use the matching role and breakpoint as the reference. Compare computed metrics and verify the loaded face actually renders; fonts settling can also mean settling on a fallback. If characters differ, compare source bytes, reference decoding and DOM text before blaming CSS. Recheck wrapping after a font change.
+
 ### 3. Implement narrowly
 
 Make the smallest change that satisfies the requested UI outcome. Do not restructure surrounding layout, navigation, or page hierarchy unless that is the requested change.
 
 When adding controls to existing UI, place them inside the intended parent container and verify they do not consume space that belonged to a sibling component, sidebar, menu, table, or main content area.
 
+Compare idle, active and result states at equivalent widths and themes. Do not add a control row, move neighbors or change row height or wrapping unless the approved change requires it. Preserve established field pairs during width changes and check that newly used style utilities exist in the shipped CSS and produce the intended computed styles.
+
 ### 4. Capture final screenshots
 
 After implementation, capture final screenshots at the same viewport dimensions and UI states as the baseline.
+
+For save, error or inline confirmation feedback, capture immediately after the triggering action, before any automated scroll or further click. Record the real scroll position and whether the message and next action are immediately visible, only visible after scrolling, or unreachable.
+
+For full-page captures, verify which required responsive images the browser selected (`currentSrc`) and that they decoded. Prepare expected lazy images by visiting the relevant sections, then restore the intended scroll position before capturing. A forced or prepared static capture does not prove native lazy loading or normal animation. Match any capture-only animation policy on both sides; distinguish the static frame from ordinary timing and restoration.
+
+For a comparison campaign, qualify a representative pair before expanding. Use the same read-only observer immediately before and after capture to record viewport, state and relevant rectangles. Verify the saved raster depicts that viewport and painted content; two matching images can both be clipped. Require the exact selected case identities and nonempty expected images, not just a successful process exit. Retain contradictory frames and measurements and resolve whether the defect is in the product, reference, recorder or checker before changing product code.
 
 ### 5. Compare baseline vs final
 
@@ -120,6 +134,12 @@ Avoid vague claims:
 - "The interaction feels smooth"
 
 Every responsive claim must include a viewport width or device class.
+
+## Navigation Reachability Gate
+
+Inventory each in-scope user-facing destination, intended role, ordinary entry and return path. Starting at the normal landing page, use the actual menu, tab, list or call to action and verify the destination, relevant detail state and return. Exercise required conditional and mobile entry paths with the right role and prerequisites; resizing a desktop session does not prove entry through a mobile menu. If a route fails, record the actual requested and final destination, not just the intended label.
+
+Direct URL success is not discoverability. Record intentional deep-link-only or otherwise non-discoverable flows as exceptions only when the contract supports that entry. Keep a successful alternative route separate from a failed required one. Report an orphaned screen or failed in-scope route even if screenshots and direct URLs pass; request disposition rather than expanding implementation scope.
 
 ## Screenshot Analysis Checklist
 
@@ -158,6 +178,12 @@ When inspecting screenshots, check the full page composition, not only the compo
 - controls have enough spacing to avoid accidental clicks/taps
 - mobile touch targets are large enough for practical use, commonly around 44px minimum
 
+Measure the actual clickable box, not just the icon, and check its clearance from adjacent text. At the user’s normal scroll position, verify that sticky or floating elements do not intercept clicks on the target. An element can fit its container and still be occluded.
+
+### Keyboard focus and state contrast after shared-style changes
+
+Capture normal, hover, keyboard focus, and combined focus-plus-hover states before and after integrating shared styles. Use native `Tab`/`Shift+Tab`, including after a save disables a control; direct focus is not traversal. Confirm the actual active element and indicator. Check label contrast separately against the composited background, including alpha colors, and use the normal-text threshold for small bold labels. A visible outline does not establish a readable label. Trace any regression to the winning shared rule and recheck the affected states at desktop and narrow-mobile widths.
+
 ### Readability and contrast
 
 Use WCAG 2.2 contrast as the practical baseline when code/computed colors are available:
@@ -179,6 +205,8 @@ Rules:
 - Do not rely on color alone to communicate disabled, error, success, warning, selected, or required states; include text, iconography, shape, position, or other cues.
 - Control outlines, checkbox/radio borders, focus indicators, icons, and status marks must be distinguishable from adjacent colors.
 - If exact colors are available, calculate contrast instead of guessing. If only screenshots are available, make a conservative judgment and call out uncertainty.
+
+Inspect relevant permission-denied, validation and error states in the supported themes, not only the populated happy path. Check visible data for invalid numbers and unresolved tokens; trace the displayed value to its binding and formatting owner before changing layout or CSS. Record an explicitly preserved inherited issue as a known limitation, not a visual or accessibility pass.
 
 Example failures this skill must catch:
 
@@ -260,6 +288,8 @@ Use user-specified dimensions when provided. Otherwise test a practical minimum 
 
 When practical, drag-resize or test intermediate widths instead of only jumping between breakpoints. Many layout failures happen between standard breakpoints, such as 430-767px, 769-1023px, or 1024-1365px.
 
+For a viewport-scoped correction, check the last changed width, the first unchanged width and an ordinary wider viewport against baseline. If desktop and mobile presentations use alternate markup, verify exactly the intended presentation is visible and reachable on each side. For fit-dependent hiding, verify items return when space returns and when the container becomes visible after a resize; a hidden container can report zero width.
+
 For each viewport, check:
 
 - no unintended horizontal scroll
@@ -299,6 +329,8 @@ Actively look for these during review and debugging:
 
 Use whatever browser, screenshot, or vision tools are available in the environment. The workflow is more important than a specific tool.
 
+Contain traffic without blocking required public runtime assets: separate mutation and analytics requests from the asset dependencies of the actual entry and destination documents. Keep source and candidate on the same qualified asset policy. When a served change is missing, inspect the target HTML, referenced changed assets and actual browser requests for release consistency before blaming the browser or claiming deployment. A local build, preview or HTTP success is not a verified served change.
+
 Preferred loop:
 
 1. Start or open the app/page.
@@ -329,6 +361,8 @@ expect(fits).toBe(true);
 ```
 
 These checks complement screenshots; they do not replace visual inspection.
+
+For responsive widgets, use the controls actually visible in that variant. Distinguish page overflow from an intentional horizontal scroller; exercise that container and verify its resulting scroll or selection state. Qualify stepped gestures against the rendered track and actual range, then verify changed values and affected content. When actions change selector membership, retain stable control identities and check the full group postcondition rather than iterating shifting indexes.
 
 ## Handling User-Provided Screenshots
 
@@ -363,9 +397,17 @@ If visual QA fails:
 
 Never use language like "should be fixed" for UI deliverables unless the rendered final state was checked. Say what was actually verified.
 
+If capture or its reference is at fault, keep the candidate unchanged while correcting that layer. Preserve the failed observation, qualify the corrected method on the affected pair, and reuse unaffected evidence only when it still applies to the current candidate. Do not relax the acceptance check to hide failed or contradictory evidence.
+
+## Owner-Performed UI Verification
+
+Use this path only when the owner selects specific UI checks to perform. Derive a short walkthrough from the actual candidate’s entry points and labels, with action, expected visible result and failure condition per case. Name any disallowed controls for a read-only pass and keep test effects within the approved boundary. Ask for PASS/FAIL/NOT RUN by case, role and device or viewport, with sensitive data excluded from screenshots. Label results owner-reported; they do not replace required independent checks or prove server-side effects.
+
 ## Final Response Requirements
 
 For UI work, the final response must include a compact Visual QA section.
+
+Include the ordinary entry and return path checked (or why it is not applicable). Distinguish preview-ready, locally implemented, served, reviewed and delivered; state which gates or cases remain unverified. When only a preview was requested, lead with the rendered artifact and state material limitations briefly.
 
 For existing UI revisions:
 
@@ -414,6 +456,7 @@ Before finalizing any UI task, confirm:
 
 - [ ] For existing UI, baseline screenshots were captured before edits or a limitation was stated.
 - [ ] Expected visible changes were defined.
+- [ ] In-scope destinations were exercised through the required role and viewport entry and return paths, or an intentional exception was recorded.
 - [ ] Stable existing layout relationships were defined.
 - [ ] Final screenshots were captured after edits.
 - [ ] Baseline and final screenshots were compared for existing UI.
@@ -428,5 +471,6 @@ Before finalizing any UI task, confirm:
 - [ ] Dialog/page actions are grouped in a predictable action area and follow the product's control-flow convention.
 - [ ] Primary, secondary, cancel, close, disabled, and destructive actions are placed logically and labeled by outcome.
 - [ ] Touch/click targets remain usable.
+- [ ] Required keyboard, pointer and touch claims were tested with their actual input mode and resulting state.
 - [ ] Empty, loading, disabled, error, and long-content states were considered when relevant.
 - [ ] Final response includes visual QA evidence and any deviations/blockers.

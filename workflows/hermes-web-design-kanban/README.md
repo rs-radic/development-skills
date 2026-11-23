@@ -6,7 +6,7 @@ A portable **documentation and template package**, not a live-board export, auto
 
 Keep these names exactly; internal work does not create additional visible columns.
 
-1. **`concept`** — any list member may propose a concept or request revisions by tagging the configured account. Keep discussion, decisions and delivery on the same task, with one stable, task-isolated preview across revisions. Untagged discussion alone does not start work. Fast implementation/revision cycles come **before** formal reviews. One eligible concept approver approves the current **completed** revision, freezing it for review. There is no extra human planning-approval gate in this stage.
+1. **`concept`** — any list member may propose a concept or request revisions by tagging the configured account. Keep discussion, decisions and delivery on the same task, with one stable, task-isolated preview across revisions. Untagged discussion alone does not start work. Fast implementation/revision cycles come **before** formal reviews. One eligible concept approver uses the delivered prompt for the current accepted, **completed** revision, freezing it for review. There is no extra human planning-approval gate in this stage.
 2. **`security/spec review`** — independent native same-card SPEC review, then independent quality/security review, then integration and deployment to shared DEV, then independent E2E against that exact shared DEV revision. Only all-pass evidence advances the task. Failures return to its existing correction loop; reuse the linked native cards rather than duplicating the request.
 3. **`technical approval`** — request fresh final approval naming the tested revision, DEV preview and results. One eligible release approver may authorize only that task's delta and accepted dependencies to the protected release branch and its existing CI. Stay here through publication, CI deployment, actual production verification and physical cleanup. A failure stays explicit on the same task.
 4. **`completed`** — production verification and exact cleanup have passed. Keep compact source, approval, CI and result references; no temporary concept environment remains.
@@ -34,7 +34,7 @@ Validate an approval's **actual platform author**, explicit action, exact revisi
 
 For shared role/context background only, the sibling [profile snapshot](../hermes-approval-gated-kanban/profiles.json) is historical **October 7, 2026**, not current configuration. Recheck the intended local profiles rather than copying settings or claiming current model routes. **This package's concept-first gates take precedence** over the sibling's generic human plan gate and different DEV/E2E ordering.
 
-The generic ClickUp planning-intake package is **not a drop-in substitute**: its planning/approval intake is materially different from same-task concept revisions, two approval sets, reviews before shared DEV, E2E before final approval, archive-only cancellation and completion after production verification plus cleanup. Any separately authorized integration must implement and verify this whole lifecycle, not merely rename statuses. None is shipped or qualified here.
+The generic ClickUp planning-intake package is **not a drop-in substitute**: its planning/approval intake is materially different from same-task concept revisions, two approval sets, reviews before shared DEV, E2E before final approval, archive-only cancellation and completion after production verification plus cleanup. Any separately authorized integration must implement and verify this whole lifecycle, including the preview receipt and prompt rules below, not merely rename statuses. None is shipped or qualified here.
 
 ## Preview, source and effects
 
@@ -43,6 +43,13 @@ Use a fresh, remotely verified integration-branch baseline for each new independ
 Reuse the operator-approved VPN/IP or equivalent preview access boundary; do not invent a login system, public hostname or per-concept database accounts. A subfolder alone is not isolation: verify application/files, routing/assets/navigation/redirects, cookies and state. Protect borrowed shared pools, identities, databases and other previews; concept retirement must not stop, recycle or delete them. Reuse only explicitly approved DEV settings; no full private configuration or production secrets in artifacts.
 
 Concept work does not authorize real form submissions, mail, database writes, provider/job calls, inventory/pricing/business-data changes, DNS/access-control changes or production effects. Keep forms and APIs in the intended environment and obtain the existing separate authority for such effects. Retain existing tests unless their specific change is approved; apply TDD to new behavior and relevant UI/browser/visual-QA skills across implementation, review and E2E. Use concise task text, preview links and durable result references rather than uploading screenshots to the tracker.
+
+### Preview receipts and approval prompts
+
+- **Record every successful apply.** Attach the hosting helper's immutable apply receipt to the producer evidence for every successful preview application, including a revision superseded before announcement. Hosting and announcing are separate events.
+- **Announce in revision order.** Announce only the final revision instead if the reviewed intake verifies the complete chain of genuine helper receipts back to its recorded predecessor identity. Never fabricate a missing intermediate receipt or renumber revisions.
+- **Do not automatically replay rejected output.** Reconcile the actual failure, then use a fresh genuine producer output or the reviewed recovery procedure.
+- **Approve from the current delivered prompt.** Use the exact command shown in the delivered prompt for the currently accepted revision on the configured approval surface. A hosted revision, queued prompt or historical prompt is not a substitute; this is concept approval only, never final release authority.
 
 ## Archive, holds and cleanup
 
